@@ -1,7 +1,7 @@
 // UI session preferences only. No document, engine state or undo history here.
 export type DockSide = 'left' | 'right' | 'bottom';
 export type TabDock = 'right' | 'bottom';
-export const dockTabIds = {right:['properties','library','scenes'], bottom:['timeline','sheet','history','diagnostics']} as const;
+export const dockTabIds = {right:['properties','library','scenes','outliner'], bottom:['timeline','sheet','history','diagnostics']} as const;
 export type DockLayout = {
   sizes: Record<DockSide, number | null>;
   collapsed: Record<DockSide, boolean>;
@@ -89,3 +89,41 @@ export function selectScene(list:SceneList,id:string):SceneList {return list.ite
 export function duplicateScene(list:SceneList,id:string):SceneList {const source=list.items.find(x=>x.id===id);return source?addScene(list,{...source,name:source.name.slice(0,72)+' copia'}):list}
 export function removeScene(list:SceneList,id:string):SceneList {const index=list.items.findIndex(x=>x.id===id);if(index<0||list.items.length<=1)return list;const items=list.items.filter(x=>x.id!==id);return {...list,items,active:list.active===id?items[Math.min(index,items.length-1)].id:list.active}}
 export function moveScene(list:SceneList,id:string,delta:number):SceneList {const items=[...list.items],i=items.findIndex(x=>x.id===id),j=i+delta;if(i<0||!Number.isInteger(delta)||j<0||j>=items.length||j===i)return list;items.splice(j,0,...items.splice(i,1));return {...list,items}}
+
+// P03 presentation fixtures; no spatial transforms, engine IDs or persisted content.
+export type TreeKind='layer'|'group'|'object';
+export type TreeNode={id:string;parent:string|null;kind:TreeKind;name:string;icon:string;visible:boolean;locked:boolean};
+export type MockHierarchy={nodes:TreeNode[];selected:string[];expanded:string[];context:string|null;solo:string|null;anchor:string|null};
+export function initialHierarchy():MockHierarchy {
+ const n=(id:string,parent:string|null,kind:TreeKind,name:string,icon:string):TreeNode=>({id,parent,kind,name,icon,visible:true,locked:false});
+ return {nodes:[n('background',null,'layer','Fondo','layers'),n('city','background','object','Ciudad','image'),n('character',null,'layer','Personaje','layers'),n('person','character','group','Personaje','folder'),n('head','person','group','Cabeza','folder'),n('eye-l','head','object','Ojo izquierdo','eye'),n('eye-r','head','object','Ojo derecho','eye'),n('mouth','head','object','Boca','shape'),n('body','person','object','Cuerpo','shape'),n('arm','person','group','Brazo','folder'),n('hand','arm','object','Mano','hand'),n('camera',null,'layer','Cámara','camera'),n('cam','camera','object','Cámara 1','camera')],selected:[],expanded:['character','person','head','arm'],context:null,solo:null,anchor:null};
+}
+export const treeNode=(h:MockHierarchy,id:string|null)=>h.nodes.find(n=>n.id===id);
+export function treePath(h:MockHierarchy,id:string|null):TreeNode[]{const path:TreeNode[]=[];const seen=new Set<string>();let cur=treeNode(h,id);while(cur&&!seen.has(cur.id)){seen.add(cur.id);path.unshift(cur);cur=treeNode(h,cur.parent)}return path}
+export const treeLocked=(h:MockHierarchy,id:string)=>treePath(h,id).some(n=>n.locked);
+export const treeVisible=(h:MockHierarchy,id:string)=>{const p=treePath(h,id);return p.every(n=>n.visible)&&(!h.solo||p.some(n=>n.id===h.solo))};
+export function treeRows(h:MockHierarchy,filter=''):{node:TreeNode;depth:number}[]{
+ const q=filter.trim().toLocaleLowerCase();const rows:{node:TreeNode;depth:number}[]=[];
+ const include=(n:TreeNode):boolean=>!q||n.name.toLocaleLowerCase().includes(q)||h.nodes.some(c=>c.parent===n.id&&include(c));
+ const walk=(parent:string|null,depth:number,matched=false)=>{for(const n of h.nodes.filter(x=>x.parent===parent)){if(!matched&&!include(n))continue;rows.push({node:n,depth});if(n.kind!=='object'&&(q||h.expanded.includes(n.id)))walk(n.id,depth+1,matched||!!q&&n.name.toLocaleLowerCase().includes(q))}};walk(h.context,0);return rows;
+}
+export function selectTree(h:MockHierarchy,id:string,mode:'replace'|'toggle'|'range'='replace',visibleIds=treeRows(h).map(r=>r.node.id)):MockHierarchy{
+ if(!visibleIds.includes(id))return h;let selected=[id];if(mode==='toggle')selected=h.selected.includes(id)?h.selected.filter(x=>x!==id):[...h.selected,id];if(mode==='range'&&h.anchor&&visibleIds.includes(h.anchor)){const a=visibleIds.indexOf(h.anchor),b=visibleIds.indexOf(id);selected=visibleIds.slice(Math.min(a,b),Math.max(a,b)+1)}return {...h,selected,anchor:mode==='range'&&h.anchor?h.anchor:id};
+}
+export function toggleTreeExpanded(h:MockHierarchy,id:string):MockHierarchy{if(treeNode(h,id)?.kind==='object'||!treeNode(h,id))return h;return {...h,expanded:h.expanded.includes(id)?h.expanded.filter(x=>x!==id):[...h.expanded,id]}}
+export function enterTree(h:MockHierarchy,id:string|null):MockHierarchy{if(id!==null&&(!treeNode(h,id)||treeNode(h,id)?.kind==='object'))return h;return {...h,context:id,selected:[],anchor:null}}
+export function renameTree(h:MockHierarchy,id:string,name:string):MockHierarchy{const n=treeNode(h,id),clean=name.trim();if(!n||treeLocked(h,id)||!clean||clean.length>80||n.name===clean)return h;return {...h,nodes:h.nodes.map(x=>x.id===id?{...x,name:clean}:x)}}
+export function toggleTreeFlag(h:MockHierarchy,id:string,flag:'visible'|'locked'):MockHierarchy{const n=treeNode(h,id);if(!n)return h;return {...h,nodes:h.nodes.map(x=>x.id===id?{...x,[flag]:!x[flag]}:x)}}
+export function toggleTreeSolo(h:MockHierarchy,id:string):MockHierarchy{if(treeNode(h,id)?.kind!=='layer')return h;return {...h,solo:h.solo===id?null:id}}
+export type TreeDrop='before'|'inside'|'after';
+export function canDropTree(h:MockHierarchy,id:string,target:string,position:TreeDrop):boolean{
+ const src=treeNode(h,id),dst=treeNode(h,target);if(!src||!dst||id===target||treeLocked(h,id)||treeLocked(h,target))return false;
+ const parent=position==='inside'?dst.id:dst.parent;const p=treeNode(h,parent);
+ if(position==='inside'&&dst.kind==='object')return false;
+ if(src.kind==='layer'?parent!==null:!p||p.kind==='object')return false;
+ return !treePath(h,parent).some(x=>x.id===id);
+}
+export function dropTree(h:MockHierarchy,id:string,target:string,position:TreeDrop):MockHierarchy{
+ if(!canDropTree(h,id,target,position))return h;const src=treeNode(h,id)!,dst=treeNode(h,target)!;const parent=position==='inside'?dst.id:dst.parent;const nodes=h.nodes.filter(x=>x.id!==id);let index=nodes.findIndex(x=>x.id===target);if(position==='after')index++;if(position==='inside'){const siblings=nodes.filter(x=>x.parent===parent);index=siblings.length?nodes.findIndex(x=>x.id===siblings[siblings.length-1].id)+1:index+1}nodes.splice(index,0,{...src,parent});return {...h,nodes,expanded:position==='inside'&&!h.expanded.includes(target)?[...h.expanded,target]:h.expanded};
+}
+export function moveTree(h:MockHierarchy,id:string,delta:-1|1):MockHierarchy{const n=treeNode(h,id);if(!n)return h;const siblings=h.nodes.filter(x=>x.parent===n.parent);const other=siblings[siblings.findIndex(x=>x.id===id)+delta];return other?dropTree(h,id,other.id,delta<0?'before':'after'):h}
