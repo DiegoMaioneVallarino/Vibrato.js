@@ -2,7 +2,7 @@ import React from 'react';
 import {Icon} from '../../../../packages/editor-ui/src/Icon.tsx';
 type Item={label:string;key?:string;action?:string};
 const menus:{name:string;items:Item[]}[]=[
-{name:'File',items:[{label:'Nuevo documento de muestra',key:'Ctrl+N',action:'new'},{label:'Abrir…',key:'Ctrl+O'},{label:'Marcar muestra como guardada',key:'Ctrl+S',action:'save'},{label:'Guardar como…'},{label:'Cerrar pestaña',action:'close'},{label:'Recuperar proyecto'},{label:'Importar…'},{label:'Exportar…'},{label:'Configuración del proyecto'}]},
+{name:'File',items:[{label:'Nuevo documento de muestra',key:'Ctrl+N',action:'new'},{label:'Abrir…',key:'Ctrl+O'},{label:'Marcar muestra como guardada',key:'Ctrl+S',action:'save'},{label:'Guardar como…'},{label:'Cerrar pestaña',action:'close'},{label:'Recuperar proyecto'},{label:'Importar…'},{label:'Exportar…'},{label:'Configuración del proyecto',action:'project-settings'}]},
 {name:'Edit',items:[{label:'Deshacer (muestra)',key:'Ctrl+Z',action:'undo'},{label:'Rehacer (muestra)',key:'Ctrl+Y',action:'redo'},{label:'Cortar'},{label:'Copiar'},{label:'Pegar'},{label:'Preferencias'},{label:'Atajos'}]},
 {name:'Object',items:[{label:'Agrupar'},{label:'Desagrupar'},{label:'Orden y profundidad'},{label:'Cambiar padre'},{label:'Alinear y distribuir'},{label:'Transformaciones'},{label:'Crear símbolo'}]},
 {name:'Draw',items:[{label:'Editar paths'},{label:'Operaciones booleanas'},{label:'Convertir a curvas'},{label:'Raster'},{label:'Paletas'}]},
@@ -10,8 +10,8 @@ const menus:{name:string;items:Item[]}[]=[
 {name:'Rig',items:[{label:'Huesos'},{label:'Vincular geometría'},{label:'Pesos'},{label:'Restricciones'},{label:'Deformadores'},{label:'Poses'}]},
 {name:'Graph',items:[{label:'Nodos'},{label:'Conexiones'},{label:'Efectos'},{label:'Materiales'},{label:'Simulación'}]},
 {name:'View',items:[{label:'Zoom 100 % (muestra)',action:'zoom'},{label:'Guías'},{label:'Ajuste a guías'},{label:'Mostrar / ocultar inspector',action:'inspector'},{label:'Modo enfoque / restaurar',action:'focus'}]},
-{name:'Window',items:[{label:'Propiedades · P01',action:'properties'},{label:'Opciones de herramienta · P02',action:'options'},{label:'Biblioteca · P05',action:'library'},{label:'Historial · P24',action:'history'},{label:'Línea de tiempo · P10',action:'timeline'},{label:'Hoja de exposición · P11',action:'sheet'},{label:'Plegar / mostrar herramientas',action:'tools-dock'},{label:'Plegar / mostrar panel inferior',action:'bottom-dock'},{label:'Restablecer distribución',action:'reset-layout'}]},
-{name:'Help',items:[{label:'Acerca de FLUSH',action:'about'},{label:'Diagnóstico',action:'about'},{label:'Documentación'},{label:'Licencias'}]}
+{name:'Window',items:[{label:'Propiedades · P01',action:'properties'},{label:'Opciones de herramienta · P02',action:'options'},{label:'Biblioteca · P05',action:'library'},{label:'Escenas · P06',action:'scenes'},{label:'Diagnóstico · P26',action:'diagnostics'},{label:'Historial · P24',action:'history'},{label:'Línea de tiempo · P10',action:'timeline'},{label:'Hoja de exposición · P11',action:'sheet'},{label:'Plegar / mostrar herramientas',action:'tools-dock'},{label:'Plegar / mostrar panel inferior',action:'bottom-dock'},{label:'Restablecer distribución',action:'reset-layout'}]},
+{name:'Help',items:[{label:'Acerca de FLUSH',action:'about'},{label:'Diagnóstico',action:'diagnostics'},{label:'Documentación'},{label:'Licencias'}]}
 ];
 export class MenuBar extends React.Component<{onAction:(id:string)=>void},{open:string|null}>{
  state={open:null as string|null}; root:HTMLDivElement|null=null;

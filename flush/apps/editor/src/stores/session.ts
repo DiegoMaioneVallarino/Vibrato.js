@@ -1,7 +1,7 @@
 // UI session preferences only. No document, engine state or undo history here.
 export type DockSide = 'left' | 'right' | 'bottom';
 export type TabDock = 'right' | 'bottom';
-export const dockTabIds = {right:['properties','library'], bottom:['timeline','sheet','history']} as const;
+export const dockTabIds = {right:['properties','library','scenes'], bottom:['timeline','sheet','history','diagnostics']} as const;
 export type DockLayout = {
   sizes: Record<DockSide, number | null>;
   collapsed: Record<DockSide, boolean>;
@@ -72,3 +72,20 @@ export function measureLayout(layout:DockLayout,width:number,height:number,focus
   const bottom=layout.collapsed.bottom?RAIL:clamp(layout.sizes.bottom??h*.35,bottomMin,bottomMax);
   return {left:focus?0:left,right:focus?0:right,bottom:focus?0:bottom,leftMin,rightMin,bottomMin,leftMax:Math.max(leftMin,Math.min(620,available-right)),rightMax:Math.max(rightMin,Math.min(600,available-left)),bottomMax};
 }
+
+// Ephemeral presentation fixtures only; never serialized as a .flush document.
+export type SceneSettings = {name:string;width:number;height:number;fps:number;duration:number};
+export type MockScene = SceneSettings & {id:string};
+export type SceneList = {items:MockScene[];active:string;next:number};
+export const sceneDefaults:SceneSettings={name:'Escena 1',width:1920,height:1080,fps:24,duration:120};
+export function validScene(s:SceneSettings):boolean {
+ return typeof s.name==='string'&&!!s.name.trim()&&s.name.trim().length<=80&&Number.isInteger(s.width)&&s.width>=1&&s.width<=16384&&Number.isInteger(s.height)&&s.height>=1&&s.height<=16384&&Number.isFinite(s.fps)&&s.fps>=1&&s.fps<=240&&Number.isInteger(s.duration)&&s.duration>=1&&s.duration<=100000;
+}
+export function initialScenes(settings:SceneSettings=sceneDefaults):SceneList {return {items:[{...settings,id:'s1'}],active:'s1',next:2}}
+export const activeScene=(list:SceneList)=>list.items.find(x=>x.id===list.active)!;
+export function addScene(list:SceneList,settings:SceneSettings):SceneList {if(!validScene(settings))return list;const id='s'+list.next;return {items:[...list.items,{...settings,name:settings.name.trim(),id}],active:id,next:list.next+1}}
+export function updateScene(list:SceneList,id:string,settings:SceneSettings):SceneList {if(!validScene(settings)||!list.items.some(x=>x.id===id))return list;return {...list,items:list.items.map(x=>x.id===id?{...settings,name:settings.name.trim(),id}:x)}}
+export function selectScene(list:SceneList,id:string):SceneList {return list.items.some(x=>x.id===id)?{...list,active:id}:list}
+export function duplicateScene(list:SceneList,id:string):SceneList {const source=list.items.find(x=>x.id===id);return source?addScene(list,{...source,name:source.name.slice(0,72)+' copia'}):list}
+export function removeScene(list:SceneList,id:string):SceneList {const index=list.items.findIndex(x=>x.id===id);if(index<0||list.items.length<=1)return list;const items=list.items.filter(x=>x.id!==id);return {...list,items,active:list.active===id?items[Math.min(index,items.length-1)].id:list.active}}
+export function moveScene(list:SceneList,id:string,delta:number):SceneList {const items=[...list.items],i=items.findIndex(x=>x.id===id),j=i+delta;if(i<0||!Number.isInteger(delta)||j<0||j>=items.length||j===i)return list;items.splice(j,0,...items.splice(i,1));return {...list,items}}
